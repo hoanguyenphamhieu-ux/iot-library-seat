@@ -20,6 +20,7 @@ from web.app import create_app
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)-6s %(message)s", datefmt="%H:%M:%S")
 log = logging.getLogger("main")
+logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
 TELEMETRY_KEYS = ("state", "ai", "conf", "tof", "obj_secs", "rssi")
 RPC_TO_CMD = {"setWarning": "warn", "enterOta": "ota"}   # CONTRACT 3.5
