@@ -109,6 +109,8 @@ def create_app(gw):
         seats = {}
         for name, v in gw.latest.items():
             item = dict(v)
+            item["age_s"] = round((now - v["ts"]) / 1000)
+            item["hog"] = gw.hog.get(name)
             item["hog"] = gw.hog.get(name)
             item["stats"] = gw.stats.get(name)
             seats[name] = {k: item.get(k) for k in ("state", "ai", "conf", "tof", "obj_secs", "rssi", "age_s", "hog", "stats")}
