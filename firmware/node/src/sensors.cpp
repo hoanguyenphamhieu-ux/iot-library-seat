@@ -32,13 +32,16 @@ bool radarBegin() {
 
 bool radarApplyMaxGate(uint8_t gate, uint8_t noOneWindowS) {
   if (!radarStarted) return false;
-  bool ok = radar.setMaxGate(gate, gate, noOneWindowS);
+  bool ok = false;
+  for (int i = 0; i < 3 && !ok; i++) {
+    ok = radar.setMaxGate(gate, gate, noOneWindowS);
+    if (!ok) delay(300);
+  }
   // setMaxGate co the dua radar ve basic mode, nen bat lai engineering mode
   radar.enhancedMode(true);
   Serial.printf("# [RADAR] setMaxGate(%u) %s\n", gate, ok ? "OK" : "THAT BAI");
   return ok;
 }
-
 static void copyGates(const MyLD2410::ValuesArray &src, uint8_t dst[9]) {
   for (int i = 0; i < 9; i++) {
     dst[i] = (i <= src.N) ? src.values[i] : 0;

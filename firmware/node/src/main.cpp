@@ -16,6 +16,7 @@
 
 #if !defined(APP_MODE_HELLO) && !defined(APP_MODE_SENSORS) && !defined(APP_MODE_COLLECT)
 #include "link.h"
+#include "ota.h"
 #endif
 #if defined(APP_MODE_HELLO)
 #include <WiFi.h>
@@ -124,6 +125,30 @@ void loop() {
 }
 
 // =====================================================================
+#elif defined(APP_MODE_RADAR_RAW)
+// =====================================================================
+// Chan doan: in thang byte nhan tu LD2410C, khong dung thu vien.
+void setup() {
+  Serial.begin(115200);
+  waitForSerial();
+  Serial.println("\n===== RADAR RAW: in byte nhan tu LD2410C =====");
+  Serial1.begin(256000, SERIAL_8N1, RADAR_RX_PIN, RADAR_TX_PIN);
+}
+
+void loop() {
+  static uint32_t count = 0, last = 0;
+  while (Serial1.available()) {
+    uint8_t b = (uint8_t)Serial1.read();
+    count++;
+    if (count <= 64) Serial.printf("%02X ", b);
+  }
+  if (millis() - last >= 1000) {
+    last = millis();
+    Serial.printf("\n# da nhan %lu byte\n", (unsigned long)count);
+  }
+}
+
+// =====================================================================
 #else  // FIRMWARE DAY DU
 // =====================================================================
 static uint16_t seq = 0;
@@ -204,8 +229,10 @@ static void handleCommands() {
       Serial.printf("# RX WARN %s (rid=%u)\n", warning ? "ON" : "OFF", cmd.rid);
       sendAck(cmd, true);
     } else if (cmd.cmd == CMD_OTA) {
-      Serial.printf("# RX OTA (rid=%u): chua ho tro, se lam o buoc A6\n", cmd.rid);
-      sendAck(cmd, false);
+      Serial.printf("# RX OTA (rid=%u): nhan lenh, chuyen sang che do cap nhat\n", cmd.rid);
+      sendAck(cmd, true);  // ACK truoc, vi sau do node roi ESP-NOW
+      delay(300);          // cho goi ACK di xong
+      otaRun();            // khong tro ve: tai firmware roi khoi dong lai
     } else {
       sendAck(cmd, false);
     }
@@ -219,6 +246,7 @@ void setup() {
                 FW_VERSION_MINOR);
   ledBegin();
   ledShow(LedColor::White);  // dang khoi dong
+  otaOnBoot();               // neu vua OTA xong: vao WiFi bao UPDATED, roi moi bat ESP-NOW
 
   bool tof = tofBegin();
   bool rad = radarBegin();
