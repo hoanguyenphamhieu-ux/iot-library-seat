@@ -131,6 +131,18 @@ Nạp code: Project Tasks → chọn env → **Upload**. Xem log: **Monitor** (1
 
 Đặt node cách bridge 1, 5, 10, 20 m, mỗi mức 10 phút. Ghi `loss_pct` mà gateway gửi lên.
 
+### Bước 9 — OTA qua CoreIOT (A6, T14)
+
+Node nhận lệnh `enterOta` → tắt ESP-NOW → vào WiFi → hỏi CoreIOT bằng HTTP (token của chính ghế) → tải `.bin` → kiểm checksum → ghi phân vùng OTA → khởi động lại → báo `fw_state = UPDATED` → quay về ESP-NOW.
+
+1. `common/secrets.h`: điền `WIFI_SSID`, `WIFI_PASS` (WiFi **2.4 GHz**), `SEAT1_TOKEN` (CoreIOT → Devices → Seat-01 → *Copy access token*).
+2. Nạp `node1` bản **1.0** qua USB như bình thường.
+3. Đổi `FW_VERSION_MINOR` trong `node/include/config.h` thành `1`, bấm **Build** (không Upload). File nằm ở `node/.pio/build/node1/firmware.bin`.
+4. CoreIOT → **Advanced features → OTA updates → +**: Title `seat-node`, Version `1.1`, Device profile `library-seat`, chọn file `firmware.bin`, checksum **SHA256** (để trống cho server tự tính).
+5. **Devices → Seat-01 → Details → sửa → Firmware**: chọn `seat-node (1.1)` → Save. **Chỉ gán cho Seat-01**, không gán cho cả profile (file này chứa token của Seat-01).
+6. RPC debug terminal (target Seat-01): `enterOta {}`.
+7. **Đạt khi** monitor node in `fw_state=DOWNLOADING ... UPDATED`, node khởi động lại với `fw 1.1`, và CoreIOT có `current_fw_version = 1.1`, `fw_state = UPDATED`.
+
 ---
 
 ## Lỗi hay gặp

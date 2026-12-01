@@ -2,11 +2,16 @@
 #pragma once
 
 #define FW_VERSION_MAJOR 1
-#define FW_VERSION_MINOR 0
+#define FW_VERSION_MINOR 1
+// Ten firmware tren CoreIOT (OTA updates -> Title). Goi OTA phai dung dung ten nay.
+#define OTA_FW_TITLE "seat-node"
 
 #ifndef SEAT_ID
 #define SEAT_ID 1            // ghi de bang build flag -D SEAT_ID=2 trong platformio.ini
 #endif
+
+// ---------- CoreIOT (chi dung khi OTA, node vao WiFi va goi HTTP API) ----------
+#define CLOUD_HOST "app.coreiot.io"
 
 // ---------- ESP-NOW ----------
 #define ESPNOW_CHANNEL 1
