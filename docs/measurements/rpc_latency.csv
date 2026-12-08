@@ -4,3 +4,4 @@ time,device,method,ok,latency_ms
 2026-11-23 11:26:11,Seat-01,setWarning,1,8
 2026-12-01 11:14:22,Seat-01,enterOta,1,8
 2026-12-01 11:19:00,Seat-01,enterOta,1,8
+2026-12-08 11:19:17,Seat-01,setWarning,1,9
