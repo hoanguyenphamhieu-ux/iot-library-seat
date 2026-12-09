@@ -27,6 +27,7 @@
 // Cach chon (buoc A3): do khi ghe trong, lay ket qua tru di khoang 100 mm.
 #define TOF_OBJECT_MM        400
 #define TOF_FAR_MM          2000    // ToF tra ve gia tri lon/khong hop le thi coi nhu "xa"
+#define TOF_STALE_MS         500    // qua lau khong co ket qua ToF moi thi khoi dong lai
 
 // Gioi han tam do radar: gate 2 ~ 1.5 m (moi gate ~0.75 m). Nap 1 lan, radar tu luu.
 #define RADAR_MAX_GATE         2

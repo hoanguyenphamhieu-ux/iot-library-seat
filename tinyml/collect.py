@@ -62,8 +62,11 @@ def main():
     t_end = time.time() + a.secs + 10  # du phong neu node in cham
     print(f"\nDang ghi {a.label} trong {a.secs:.0f} s ({target} dong) ...")
     while len(rows) < target and time.time() < t_end:
-        vals = parse(port.readline())
+        raw = port.readline()
+        vals = parse(raw)
         if vals is None:
+            if raw.startswith(b"#"):
+                print("  node:", raw.decode("ascii", "replace").strip())
             bad += 1
             continue
         rows.append(vals)
@@ -88,6 +91,13 @@ def main():
     print(f"  {len(rows)} dong, {bad} dong bo qua, radar co so lieu {radar_alive:.0%} so dong, tof trung binh {tof_mean:.0f} mm")
     if radar_alive < 0.5:
         print("  CANH BAO: radar gan nhu toan 0 -> kiem tra radar truoc khi thu tiep, file nay nen xoa")
+    if len({v[-1] for v in rows}) <= 2:
+        print(f"  CANH BAO: ToF gan nhu khong doi ({rows[0][-1]} mm suot ca file) -> ToF co the bi treo, file nay nen xoa")
+    near = sum(1 for v in rows if v[-1] < 400) / len(rows)  # 400 = TOF_OBJECT_MM
+    if a.label == "EMPTY" and near > 0.2:
+        print(f"  CANH BAO: ghe TRONG ma ToF thay vat gan <400 mm o {near:.0%} so dong -> co gi chan truoc ToF, file nay nen xoa")
+    if a.label == "OBJECT_ONLY" and near < 0.8:
+        print(f"  CANH BAO: chi {near:.0%} so dong ToF thay do vat <400 mm -> do vat nam ngoai vung ToF nhin, file nay nen xoa")
 
 
 if __name__ == "__main__":

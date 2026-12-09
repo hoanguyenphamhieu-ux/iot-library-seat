@@ -24,6 +24,7 @@ bool tofBegin();                         // Wire.begin + khoi dong VL53L0X o che
 void tofPoll();                          // goi lien tuc trong loop()
 uint16_t tofMm();                        // khoang cach (mm), TOF_FAR_MM neu khong do duoc
 bool tofOk();
-
+uint16_t tofRestartCount();             // so lan ToF bi treo va phai khoi dong lai
++
 // ----- Tien ich -----
 void i2cScan();                          // in cac dia chi I2C tim thay
