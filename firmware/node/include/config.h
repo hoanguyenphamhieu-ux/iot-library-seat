@@ -2,7 +2,7 @@
 #pragma once
 
 #define FW_VERSION_MAJOR 1
-#define FW_VERSION_MINOR 1
+#define FW_VERSION_MINOR 2   // 1.2 = them TinyML (A7)
 // Ten firmware tren CoreIOT (OTA updates -> Title). Goi OTA phai dung dung ten nay.
 #define OTA_FW_TITLE "seat-node"
 
@@ -27,8 +27,13 @@
 // Cach chon (buoc A3): do khi ghe trong, lay ket qua tru di khoang 100 mm.
 #define TOF_OBJECT_MM        400
 #define TOF_FAR_MM          2000    // ToF tra ve gia tri lon/khong hop le thi coi nhu "xa"
-#define TOF_STALE_MS         500    // qua lau khong co ket qua ToF moi thi khoi dong lai
+#define TOF_STALE_MS         500     // khong co ket qua ToF moi qua thoi gian nay = ToF bi treo, khoi dong lai
 
 // Gioi han tam do radar: gate 2 ~ 1.5 m (moi gate ~0.75 m). Nap 1 lan, radar tu luu.
 #define RADAR_MAX_GATE         2
 #define RADAR_NO_ONE_WINDOW_S  2    // so giay khong thay nguoi thi radar bao "khong co"
+
+// ---------- TinyML (buoc A7) ----------
+#define AI_WARMUP_MS    10000   // 10 giay dau sau khi bat nguon: radar con on dinh nang luong tinh, dung luat
+#define AI_MIN_CONF        60   // xac suat (%) thap hon muc nay thi khong tin model, quay ve luat
+#define AI_LOG_EVERY        4   // in 1 dong "# AI ..." sau moi 4 lan quyet dinh (2 giay)
