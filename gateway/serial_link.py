@@ -13,6 +13,8 @@ import serial
 
 log = logging.getLogger("serial") #tạo logger tên serial
 
+MAX_LINE_BYTES = 4096  # một dòng JSON của bridge chỉ ~150 byte; quá mức này mà chưa thấy \n thì là rác
+
 
 class SerialLink:
     #hàm init lưu thông số, chưa mở kết nối port=none
@@ -20,6 +22,7 @@ class SerialLink:
         self.url = url
         self.baudrate = baudrate
         self.port = None
+        self._buf = b""  # bộ đệm: gom byte đọc được, chỉ cắt thành dòng khi gặp \n
     #mở kết nối
     def _open(self):
         while self.port is None:
@@ -41,6 +44,7 @@ class SerialLink:
         except Exception:
             pass
         self.port = None
+        self._buf = b""  # bỏ nửa dòng còn dở, tránh dính vào dòng đầu tiên sau khi mở lại
 
     def messages(self):
         """Generator: tra ve dict cho moi dong JSON hop le.
@@ -48,19 +52,27 @@ class SerialLink:
         con lam duoc viec dinh ky (vd tinh loss_pct)."""
         while True:
             self._open()
-            try:
-                raw = self.port.readline() #đọc bytes cho đến khi gặp ký tự xuống dòng \n, hoặc hết 1 giây timeout
-                #lỗi thì in thông báo và dừng ctrinh
-            except (serial.SerialException, OSError) as e: # rút cáp->ném lỗi -> đóng cổng, mở lại ở lần lặp kế tiếp
-                log.warning("Mat ket noi Serial (%s), mo lai...", e)
-                self._close()
-                continue
-
-            if not raw: # qua một giây mà chưa có data
-                if getattr(self.port, "is_open", True) is False: # bên socket đóng kết nối cũng tính là rỗng->phải check
+            # chưa có dòng hoàn chỉnh nào trong bộ đệm (chưa thấy \n) thì đọc thêm byte
+            if b"\n" not in self._buf:
+                try:
+                    # đọc phần đang chờ sẵn, nếu chưa có gì thì chờ tối đa 1 giây (timeout) để lấy 1 byte
+                    chunk = self.port.read(self.port.in_waiting or 1)
+                except (serial.SerialException, OSError) as e:  # rút cáp -> đóng cổng, mở lại ở lần lặp kế tiếp
+                    log.warning("Mat ket noi Serial (%s), mo lai...", e)
                     self._close()
-                yield None #mỗi giây, vòng for nhận none và chạy một lượt kể cả khi bridge im lặng
-                continue
+                    continue
+                if chunk:
+                    self._buf += chunk
+                    if b"\n" not in self._buf and len(self._buf) > MAX_LINE_BYTES:
+                        log.warning("Bo dem Serial qua %d byte ma chua thay xuong dong, bo du lieu rac", MAX_LINE_BYTES)
+                        self._buf = b""
+                if b"\n" not in self._buf:
+                    if not chunk:  # qua một giây mà chưa có byte mới
+                        if getattr(self.port, "is_open", True) is False: # bên socket đóng kết nối cũng tính là rỗng->phải check
+                            self._close()
+                        yield None #mỗi giây, vòng for nhận none và chạy một lượt kể cả khi bridge im lặng
+                    continue  # chưa đủ 1 dòng, đọc tiếp (nửa dòng nằm lại trong bộ đệm, không bị bỏ)
+            raw, self._buf = self._buf.split(b"\n", 1)  # tách đúng 1 dòng hoàn chỉnh, phần còn lại giữ cho lần sau
 
             line = raw.decode("utf-8", errors="replace").strip() #đổi bytes thành chuỗi, thay byte rác thành ? thay vì crash ctrinh
             if not line: #dòng rỗng thì bỏ qua, ko yield
