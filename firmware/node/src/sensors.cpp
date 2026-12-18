@@ -73,6 +73,8 @@ bool radarFresh(uint32_t maxAgeMs) {
 static Adafruit_VL53L0X lox;
 static bool tofStarted = false;
 static uint16_t lastMm = TOF_FAR_MM;
+static uint32_t lastTofMs = 0;      // thoi diem co ket qua do moi nhat
+static uint16_t tofRestarts = 0;    // so lan phai khoi dong lai vi ToF treo
 
 static bool wireStarted() {
   static bool started = false;
@@ -94,6 +96,7 @@ bool tofBegin() {
   }
   lox.startRangeContinuous(50);  // do lien tuc moi 50 ms
   tofStarted = true;
+  lastTofMs = millis();
   Serial.println("# [TOF] OK");
   return true;
 }
@@ -104,10 +107,20 @@ void tofPoll() {
     uint16_t mm = lox.readRange();
     // VL53L0X tra ve gia tri rat lon (~8190) khi ngoai tam do hoac loi
     lastMm = (mm == 0 || mm > TOF_FAR_MM) ? TOF_FAR_MM : mm;
+    lastTofMs = millis();
+  } else if (millis() - lastTofMs > TOF_STALE_MS) {
+    // Qua lau khong co ket qua moi: ToF bi treo (thuong do nhieu I2C, day long),
+    // gia tri cu bi giu nguyen. Khoi dong lai cam bien.
+    tofRestarts++;
+    Serial.printf("# [TOF] treo %lu ms, khoi dong lai (lan %u)\n",
+                  (unsigned long)(millis() - lastTofMs), tofRestarts);
+    if (lox.begin(VL53L0X_I2C_ADDR, false, &Wire)) lox.startRangeContinuous(50);
+    lastTofMs = millis();  // du that bai cung cho them TOF_STALE_MS roi moi thu lai
   }
 }
 
 uint16_t tofMm() { return lastMm; }
+uint16_t tofRestartCount() { return tofRestarts; }
 bool tofOk() { return tofStarted; }
 
 void i2cScan() {

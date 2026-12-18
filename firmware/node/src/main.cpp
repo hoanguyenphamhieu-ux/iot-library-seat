@@ -13,6 +13,9 @@
 #include "seat_packet.h"
 #include "sensors.h"
 #include "status_led.h"
+#if defined(USE_TINYML)
+#include "tinyml.h"
+#endif
 
 #if !defined(APP_MODE_HELLO) && !defined(APP_MODE_SENSORS) && !defined(APP_MODE_COLLECT)
 #include "link.h"
@@ -176,9 +179,9 @@ static LedColor colorFor(uint8_t state) {
 }
 
 // Quyet dinh trang thai tuc thoi tu cam bien.
-// Hien tai dung luat tren radar + ToF. Khi co model TinyML (buoc A7),
-// thay phan tinh aiLabel/aiConf bang ket qua run_classifier().
-static uint8_t decideRawState() {
+// Luat tren radar + ToF luon chay (de co ket qua du phong). Neu build co USE_TINYML (env node1) va
+// model dang dung duoc, ket qua cua model thay cho luat.
+static uint8_t decideByRules() {
   const RadarFrame &r = radarFrame();
   bool radarOk = radarFresh();
   bool object = tofMm() < TOF_OBJECT_MM;
@@ -187,12 +190,53 @@ static uint8_t decideRawState() {
   else if (radarOk && r.stationary) { aiLabel = AI_PERSON_STILL; }
   else if (object)                  { aiLabel = AI_BAG;          }
   else                              { aiLabel = AI_EMPTY;        }
-  aiConf = 0;  // 0 = dang dung luat, chua co TinyML
+  aiConf = 0;  // 0 = dang dung luat, khong phai model
 
   bool person = radarOk && r.presence;
   if (person) return ST_OCCUPIED;
   if (object) return ST_OBJECT_ONLY;
   return ST_EMPTY;
+}
+
+#if defined(USE_TINYML)
+// Dua 1 mau vao cua so cua model, dung 10 Hz.
+static void tinymlSample() {
+  const RadarFrame &r = radarFrame();
+  tinymlPush(r.moveE[0], r.moveE[1], r.moveE[2], r.stillE[2], r.stillE[3], tofMm());
+}
+
+// Tra ve true neu model cho ket qua tin cay, khi do state/aiLabel/aiConf da duoc dien.
+static bool decideByModel(uint8_t &state) {
+  if (millis() < AI_WARMUP_MS) return false;       // radar chua on dinh
+  if (!radarFresh() || !tofOk()) return false;     // thieu cam bien: dung luat
+  TinyResult res;
+  if (!tinymlClassify(res)) return false;
+
+  static uint8_t n = 0;
+  if (++n >= AI_LOG_EVERY) {
+    n = 0;
+    Serial.printf("# AI E=%.2f O=%.2f P=%.2f -> %u%% | dsp %lu us, nn %lu us\n", res.p[0], res.p[1],
+                  res.p[2], res.conf, (unsigned long)res.dspUs, (unsigned long)res.nnUs);
+  }
+  if (res.conf < AI_MIN_CONF) return false;        // khong chac: de luat quyet dinh
+
+  aiConf = res.conf;
+  switch (res.cls) {
+    case TINY_OCCUPIED:    state = ST_OCCUPIED;    aiLabel = AI_PERSON_STILL; break;
+    case TINY_OBJECT_ONLY: state = ST_OBJECT_ONLY; aiLabel = AI_BAG;          break;
+    default:               state = ST_EMPTY;       aiLabel = AI_EMPTY;        break;
+  }
+  return true;
+}
+#endif
+
+static uint8_t decideRawState() {
+  uint8_t ruleState = decideByRules();
+#if defined(USE_TINYML)
+  uint8_t state;
+  if (decideByModel(state)) return state;
+#endif
+  return ruleState;
 }
 
 static void sendPacket(uint8_t type) {
@@ -268,6 +312,15 @@ void loop() {
 
   uint32_t now = millis();
 
+#if defined(USE_TINYML)
+  // ---- lay mau cho model 10 lan/giay ----
+  static uint32_t lastSample = 0;
+  if (now - lastSample >= SAMPLE_PERIOD_MS) {
+    lastSample = now;
+    tinymlSample();
+  }
+#endif
+
   // ---- quyet dinh trang thai 2 lan/giay, co chong nhieu 3 giay ----
   static uint32_t lastDecide = 0;
   if (now - lastDecide >= DECIDE_PERIOD_MS) {
@@ -287,7 +340,7 @@ void loop() {
   }
 
   // ---- heartbeat ----
-  if (now - lastSendMs >= HEARTBEAT_MS) sendPacket(MSG_TELEMETRY);
+  if ((int32_t)(now - lastSendMs) >= (int32_t)HEARTBEAT_MS) sendPacket(MSG_TELEMETRY);
 
   // ---- LED ----
   ledUpdate(colorFor(acceptedState), warning);

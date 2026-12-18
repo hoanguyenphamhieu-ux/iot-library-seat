@@ -1,0 +1,142 @@
+--- fw6/node/platformio.ini	2026-11-23 14:33:07.000000000 +0700
++++ build2/firmware/node/platformio.ini	2026-12-10 10:01:21.999602303 +0700
+@@ -23,6 +23,9 @@
+   iavorvel/MyLD2410
+   adafruit/Adafruit_VL53L0X
+   bblanchon/ArduinoJson@^7.2.0
++; Thu vien Edge Impulse (lib/library-seat_inferencing) chi dung cho env co USE_TINYML (node1),
++; cac env khac bo qua de build nhanh va khong ton flash.
++lib_ignore = library-seat_inferencing
+ 
+ [env:hello]
+ build_flags = ${env.build_flags} -D APP_MODE_HELLO
+@@ -36,8 +39,10 @@
+ [env:collect]
+ build_flags = ${env.build_flags} -D APP_MODE_COLLECT
+ 
++; node1 co ToF nen chay model TinyML (buoc A7). node2 chua co ToF nen van dung luat.
+ [env:node1]
+-build_flags = ${env.build_flags} -D SEAT_ID=1
++lib_ignore =
++build_flags = ${env.build_flags} -D SEAT_ID=1 -D USE_TINYML
+ 
+ [env:node2]
+ build_flags = ${env.build_flags} -D SEAT_ID=2
+--- fw/patch/iot-library-seat/firmware/node/include/config.h	2026-12-09 20:58:04.000000000 +0700
++++ build2/firmware/node/include/config.h	2026-12-10 10:01:21.998266682 +0700
+@@ -2,7 +2,7 @@
+ #pragma once
+ 
+ #define FW_VERSION_MAJOR 1
+-#define FW_VERSION_MINOR 1
++#define FW_VERSION_MINOR 2   // 1.2 = them TinyML (A7)
+ // Ten firmware tren CoreIOT (OTA updates -> Title). Goi OTA phai dung dung ten nay.
+ #define OTA_FW_TITLE "seat-node"
+ 
+@@ -32,3 +32,8 @@
+ // Gioi han tam do radar: gate 2 ~ 1.5 m (moi gate ~0.75 m). Nap 1 lan, radar tu luu.
+ #define RADAR_MAX_GATE         2
+ #define RADAR_NO_ONE_WINDOW_S  2    // so giay khong thay nguoi thi radar bao "khong co"
++
++// ---------- TinyML (buoc A7) ----------
++#define AI_WARMUP_MS    10000   // 10 giay dau sau khi bat nguon: radar con on dinh nang luong tinh, dung luat
++#define AI_MIN_CONF        60   // xac suat (%) thap hon muc nay thi khong tin model, quay ve luat
++#define AI_LOG_EVERY        4   // in 1 dong "# AI ..." sau moi 4 lan quyet dinh (2 giay)
+--- fw6/node/src/main.cpp	2026-11-23 14:33:07.000000000 +0700
++++ build2/firmware/node/src/main.cpp	2026-12-10 10:01:21.999204160 +0700
+@@ -13,6 +13,9 @@
+ #include "seat_packet.h"
+ #include "sensors.h"
+ #include "status_led.h"
++#if defined(USE_TINYML)
++#include "tinyml.h"
++#endif
+ 
+ #if !defined(APP_MODE_HELLO) && !defined(APP_MODE_SENSORS) && !defined(APP_MODE_COLLECT)
+ #include "link.h"
+@@ -176,9 +179,9 @@
+ }
+ 
+ // Quyet dinh trang thai tuc thoi tu cam bien.
+-// Hien tai dung luat tren radar + ToF. Khi co model TinyML (buoc A7),
+-// thay phan tinh aiLabel/aiConf bang ket qua run_classifier().
+-static uint8_t decideRawState() {
++// Luat tren radar + ToF luon chay (de co ket qua du phong). Neu build co USE_TINYML (env node1) va
++// model dang dung duoc, ket qua cua model thay cho luat.
++static uint8_t decideByRules() {
+   const RadarFrame &r = radarFrame();
+   bool radarOk = radarFresh();
+   bool object = tofMm() < TOF_OBJECT_MM;
+@@ -187,7 +190,7 @@
+   else if (radarOk && r.stationary) { aiLabel = AI_PERSON_STILL; }
+   else if (object)                  { aiLabel = AI_BAG;          }
+   else                              { aiLabel = AI_EMPTY;        }
+-  aiConf = 0;  // 0 = dang dung luat, chua co TinyML
++  aiConf = 0;  // 0 = dang dung luat, khong phai model
+ 
+   bool person = radarOk && r.presence;
+   if (person) return ST_OCCUPIED;
+@@ -195,6 +198,47 @@
+   return ST_EMPTY;
+ }
+ 
++#if defined(USE_TINYML)
++// Dua 1 mau vao cua so cua model, dung 10 Hz.
++static void tinymlSample() {
++  const RadarFrame &r = radarFrame();
++  tinymlPush(r.moveE[0], r.moveE[1], r.moveE[2], r.stillE[2], r.stillE[3], tofMm());
++}
++
++// Tra ve true neu model cho ket qua tin cay, khi do state/aiLabel/aiConf da duoc dien.
++static bool decideByModel(uint8_t &state) {
++  if (millis() < AI_WARMUP_MS) return false;       // radar chua on dinh
++  if (!radarFresh() || !tofOk()) return false;     // thieu cam bien: dung luat
++  TinyResult res;
++  if (!tinymlClassify(res)) return false;
++
++  static uint8_t n = 0;
++  if (++n >= AI_LOG_EVERY) {
++    n = 0;
++    Serial.printf("# AI E=%.2f O=%.2f P=%.2f -> %u%% | dsp %lu us, nn %lu us\n", res.p[0], res.p[1],
++                  res.p[2], res.conf, (unsigned long)res.dspUs, (unsigned long)res.nnUs);
++  }
++  if (res.conf < AI_MIN_CONF) return false;        // khong chac: de luat quyet dinh
++
++  aiConf = res.conf;
++  switch (res.cls) {
++    case TINY_OCCUPIED:    state = ST_OCCUPIED;    aiLabel = AI_PERSON_STILL; break;
++    case TINY_OBJECT_ONLY: state = ST_OBJECT_ONLY; aiLabel = AI_BAG;          break;
++    default:               state = ST_EMPTY;       aiLabel = AI_EMPTY;        break;
++  }
++  return true;
++}
++#endif
++
++static uint8_t decideRawState() {
++  uint8_t ruleState = decideByRules();
++#if defined(USE_TINYML)
++  uint8_t state;
++  if (decideByModel(state)) return state;
++#endif
++  return ruleState;
++}
++
+ static void sendPacket(uint8_t type) {
+   SeatPacket p = {};
+   p.type = type;
+@@ -268,6 +312,15 @@
+ 
+   uint32_t now = millis();
+ 
++#if defined(USE_TINYML)
++  // ---- lay mau cho model 10 lan/giay ----
++  static uint32_t lastSample = 0;
++  if (now - lastSample >= SAMPLE_PERIOD_MS) {
++    lastSample = now;
++    tinymlSample();
++  }
++#endif
++
+   // ---- quyet dinh trang thai 2 lan/giay, co chong nhieu 3 giay ----
+   static uint32_t lastDecide = 0;
+   if (now - lastDecide >= DECIDE_PERIOD_MS) {
