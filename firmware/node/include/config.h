@@ -2,7 +2,7 @@
 #pragma once
 
 #define FW_VERSION_MAJOR 1
-#define FW_VERSION_MINOR 2   // 1.2 = them TinyML (A7)
+#define FW_VERSION_MINOR 3   // 1.2 = them TinyML (A7)
 // Ten firmware tren CoreIOT (OTA updates -> Title). Goi OTA phai dung dung ten nay.
 #define OTA_FW_TITLE "seat-node"
 

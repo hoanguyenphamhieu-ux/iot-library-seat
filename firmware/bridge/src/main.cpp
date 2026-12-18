@@ -313,7 +313,8 @@ void loop() {
 static uint32_t lastAlive = 0;  // nhip "con song" de biet bridge dang chay
 if (millis() - lastAlive > 5000) {
   lastAlive = millis();
-  Serial.printf("# bridge alive, MAC %s\n", WiFi.macAddress().c_str());
+  Serial.printf("# bridge alive, MAC %s, kenh %d, ma hoa %s\n", WiFi.macAddress().c_str(),
+              ESPNOW_CHANNEL, USE_ESPNOW_ENCRYPTION ? "BAT" : "TAT");
 }
   RxItem it;
   while (rxQueue && xQueueReceive(rxQueue, &it, 0) == pdTRUE) handleRx(it);
