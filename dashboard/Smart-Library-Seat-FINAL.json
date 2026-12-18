@@ -1,0 +1,90 @@
+{
+  "widget": {
+    "typeFullFqn": "system.cards.markdown_card",
+    "type": "latest",
+    "sizeX": 24,
+    "sizeY": 18,
+    "config": {
+      "datasources": [
+        {
+          "type": "function",
+          "name": "Demo",
+          "dataKeys": [
+            {
+              "type": "function",
+              "name": "previewTick",
+              "label": "previewTick",
+              "funcBody": "return Math.floor(time / 1000) % 181;",
+              "settings": {},
+              "color": "#2563eb"
+            }
+          ]
+        }
+      ],
+      "showTitle": false,
+      "title": "Smart Library Seat",
+      "backgroundColor": "rgb(240,244,249)",
+      "color": "rgba(0,0,0,0.87)",
+      "padding": "0px",
+      "dropShadow": false,
+      "enableFullscreen": true,
+      "settings": {
+        "useMarkdownTextFunction": true,
+        "markdownTextFunction": "var rows = (data||[]).filter(function(r){return r && /^Seat-0[12]$/.test(r.entityName);});\nvar demo = !rows.length && (data||[]).some(function(r){return r && r.previewTick != null;});\nvar tick = demo ? Number(data[0].previewTick)||0 : 0;\nvar seats=demo?[{state:'EMPTY',obj_secs:0,usage_pct:72,hog_count:2},{state:'OBJECT_ONLY',obj_secs:(95+tick)%181,usage_pct:48,hog_count:4}]:['Seat-01','Seat-02'].map(function(n){return rows.find(function(r){return r.entityName===n;})||{};});\nfunction num(v,u){return v!=null&&v!==''&&isFinite(Number(v))?Number(v)+(u||''):'—';}\nfunction row(a,b){return '<div class=\"row\"><span class=\"muted\">'+a+'</span><b>'+b+'</b></div>';}\nvar info={EMPTY:['Trống','#12764d','#dcf7eb'],OCCUPIED:['Có người','#b52a3c','#ffeaed'],OBJECT_ONLY:['Chỉ có đồ','#865b00','#fff5bf'],WARN:['Giữ chỗ trên 2 phút','#b74709','#fff0dc'],UNKNOWN:['Chưa có dữ liệu','#576780','#edf1f6']};\nvar counts=[2,0,0,0],known=0, cards='', stats='';\nseats.forEach(function(s,i){\nvar n='Seat-0'+(i+1), k=['EMPTY','OCCUPIED','OBJECT_ONLY'].indexOf(s.state);\nif(k>=0){known++;counts[k+1]++;}\nvar a=k<0?info.UNKNOWN:k===2&&Number(s.obj_secs)>120?info.WARN:info[s.state];\nvar pct=Math.max(0,Math.min(100,Number(s.usage_pct)||0));\ncards+='<article style=\"--ink:'+a[1]+';--wash:'+a[2]+'\"><div class=\"row\"><h3>'+n+'</h3></div><div class=\"chair\"><span>Trạng thái chỗ ngồi</span><strong>'+a[0]+'</strong></div>'+row('Thời gian giữ đồ',num(s.obj_secs,' s'))+(demo||k<0?'':'<div class=\"actions\"><button id=\"on'+i+'\">Bật cảnh báo</button><button id=\"off'+i+'\">Tắt cảnh báo</button></div>')+'</article>';\nstats+=row(n,num(s.usage_pct,'%'))+'<div class=\"track\"><div style=\"width:'+pct+'%\"></div></div><div class=\"muted\">'+num(s.hog_count,' lượt giữ chỗ')+'</div>';\n});\nvar metrics=['Tổng số ghế','Ghế trống','Có người','Chỉ có đồ'].map(function(t,i){return '<article style=\"--ink:'+['#225ec0','#12764d','#b52a3c','#ca8a04'][i]+'\">'+t+'<strong>'+(i&&known!==2?'—':'0'+counts[i])+'</strong></article>';}).join('');\nreturn '<div class=\"sld\"><header><div><small>PHÒNG ĐỌC A</small><h1>Smart Library Seat</h1></div><b class=\"mode\">'+(demo?'Dữ liệu mô phỏng':known===2?'Dữ liệu gần nhất':'Chờ dữ liệu')+'</b></header><div class=\"metrics\">'+metrics+'</div><h2>Trạng thái chỗ ngồi</h2><section>'+cards+'</section><section class=\"lower\"><article><h3>Mức sử dụng hôm nay</h3>'+stats+'</article></section></div>';",
+        "markdownTextPattern": "Smart Library Seat",
+        "applyDefaultMarkdownStyle": false,
+        "markdownCss": ".sld{height:100%;width:100%;overflow:auto;background:#f0f4f9;color:#132846;font:14px/1.5 \"Segoe UI\",Arial,sans-serif;padding:20px;container-type:inline-size}\n.sld,.sld *{box-sizing:border-box}\n.sld header,.sld .row,.sld .actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}\n.sld header{padding:22px 26px;border-radius:0;background:linear-gradient(110deg,#e2efff,#cbe5ff);color:#143964}\n.sld h1,.sld h2,.sld h3{font:700 18px/1.3 \"Segoe UI\",Arial,sans-serif;color:inherit;margin:0}\n.sld h1{font-size:27px;letter-spacing:-.7px;margin-top:4px}\n.sld small{font-size:11px;letter-spacing:2px;color:#245984;font-weight:700}\n.sld h2{margin:22px 0 12px}\n.sld .right{text-align:right}.sld .mode{color:#185679}.sld .stamp{color:#d1deef;font-size:12px}\n.sld .metrics,.sld section{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}\n.sld .metrics{margin-top:16px;grid-template-columns:repeat(4,minmax(0,1fr))}\n.sld article{background:white;border:1px solid #e1e8f1;border-radius:0;padding:18px;box-shadow:0 3px 10px #15274606}\n.sld .metrics article{border-top:4px solid var(--ink);font-weight:600;color:#55657a}\n.sld .metrics strong{display:block;font-size:34px;color:var(--ink);line-height:1.2;margin-top:6px}\n.sld .pill{display:inline-block;background:var(--wash);color:var(--ink);border-radius:0;padding:5px 12px;font-weight:600}\n.sld .chair{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:var(--wash);color:var(--ink);padding:14px;border-radius:0;margin:15px 0}\n.sld .chair svg{width:64px;height:64px}.sld .chair strong{font-size:22px;display:block}\n.sld .row{padding:7px 0}.sld .muted,.sld .note{color:#53667f;font-size:13px}\n.sld button{flex:1;border:0;border-radius:0;font:600 14px \"Segoe UI\",Arial,sans-serif;padding:12px;color:#ab4007;background:#fff1e2;cursor:pointer}\n.sld button+button{color:#1556b4;background:#eaf2ff}\n.sld button:hover{filter:brightness(.96)}.sld button:disabled{opacity:.5;cursor:default}\n.sld .actions{margin-top:12px}.sld .note{min-height:21px;margin-top:7px}\n.sld .lower{grid-template-columns:1fr}.sld .lower,.sld .history{margin-top:14px}.sld .lower h3,.sld .history h3{margin-bottom:12px}\n.sld .track{height:9px;background:#e4ebf3;border-radius:0;overflow:hidden;margin-bottom:5px}\n.sld .track div{height:100%;background:#3272de;border-radius:0}\n.sld .info{padding:7px 0;border-top:1px solid #edf1f6}\n.sld .plot{display:block;width:100%;height:76px;background:#f6f9fd;border-radius:0}\n@container (max-width:680px){.sld .metrics{grid-template-columns:1fr 1fr}.sld section{grid-template-columns:1fr}.sld .right{text-align:left}.sld article{padding:13px}.sld h1{font-size:22px}}"
+      },
+      "actions": {
+        "elementClick": [
+          {
+            "id": "b9b31f20-f3a2-4c97-a733-3f2074d33001",
+            "name": "on0",
+            "icon": "power_settings_new",
+            "type": "custom",
+            "customFunction": "var ds=widgetContext.datasources.find(function(d){return d.entityName==='Seat-01';});if(ds&&ds.entityId){widgetContext.http.post('/api/rpc/twoway/'+(ds.entityId.id||ds.entityId),{method:'setWarning',params:{on:true},timeout:10000}).subscribe(function(r){window.alert(r&&r.success===true?'Ghế đã xác nhận':'Chưa nhận xác nhận');},function(){window.alert('Không gửi được lệnh');});}else{window.alert('Kiểm tra nguồn dữ liệu Seat-01');}"
+          },
+          {
+            "id": "b9b31f20-f3a2-4c97-a733-3f2074d33000",
+            "name": "off0",
+            "icon": "power_settings_new",
+            "type": "custom",
+            "customFunction": "var ds=widgetContext.datasources.find(function(d){return d.entityName==='Seat-01';});if(ds&&ds.entityId){widgetContext.http.post('/api/rpc/twoway/'+(ds.entityId.id||ds.entityId),{method:'setWarning',params:{on:false},timeout:10000}).subscribe(function(r){window.alert(r&&r.success===true?'Ghế đã xác nhận':'Chưa nhận xác nhận');},function(){window.alert('Không gửi được lệnh');});}else{window.alert('Kiểm tra nguồn dữ liệu Seat-01');}"
+          },
+          {
+            "id": "b9b31f20-f3a2-4c97-a733-3f2074d33011",
+            "name": "on1",
+            "icon": "power_settings_new",
+            "type": "custom",
+            "customFunction": "var ds=widgetContext.datasources.find(function(d){return d.entityName==='Seat-02';});if(ds&&ds.entityId){widgetContext.http.post('/api/rpc/twoway/'+(ds.entityId.id||ds.entityId),{method:'setWarning',params:{on:true},timeout:10000}).subscribe(function(r){window.alert(r&&r.success===true?'Ghế đã xác nhận':'Chưa nhận xác nhận');},function(){window.alert('Không gửi được lệnh');});}else{window.alert('Kiểm tra nguồn dữ liệu Seat-02');}"
+          },
+          {
+            "id": "b9b31f20-f3a2-4c97-a733-3f2074d33010",
+            "name": "off1",
+            "icon": "power_settings_new",
+            "type": "custom",
+            "customFunction": "var ds=widgetContext.datasources.find(function(d){return d.entityName==='Seat-02';});if(ds&&ds.entityId){widgetContext.http.post('/api/rpc/twoway/'+(ds.entityId.id||ds.entityId),{method:'setWarning',params:{on:false},timeout:10000}).subscribe(function(r){window.alert(r&&r.success===true?'Ghế đã xác nhận':'Chưa nhận xác nhận');},function(){window.alert('Không gửi được lệnh');});}else{window.alert('Kiểm tra nguồn dữ liệu Seat-02');}"
+          }
+        ]
+      },
+      "showLegend": false,
+      "widgetStyle": {},
+      "pageSize": 1024
+    },
+    "row": 0,
+    "col": 0,
+    "id": "68b5a5e8-732b-41d6-986e-657d14c2d778"
+  },
+  "aliasesInfo": {
+    "datasourceAliases": {},
+    "targetDeviceAlias": null
+  },
+  "filtersInfo": {
+    "datasourceFilters": {}
+  },
+  "originalSize": {
+    "sizeX": 24,
+    "sizeY": 18
+  },
+  "originalColumns": 24
+}

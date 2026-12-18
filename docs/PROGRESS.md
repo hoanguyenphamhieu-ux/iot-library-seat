@@ -1,6 +1,6 @@
 # Tiến độ dự án
 
-> Cập nhật: 18/12/2026 (tuần 6). Vai A, ghép nối và các dòng ghi ngày 18/12 cập nhật theo chạy thật; phần còn lại giữ theo bản 01/12. Trạng thái: **Xong** · **Đang làm** · **Chưa làm** · **Chờ linh kiện** · **Cần xác nhận** (chưa rõ đã làm chưa).
+> Cập nhật ngày 19/12/2026 (tuần 6). Nhóm đã chạy thử phần cứng ngày 18/12 và xác nhận giao diện V3 trên CoreIOT bằng dữ liệu mô phỏng ngày 19/12.
 >
 > Quy ước tuần: tuần 1 = 10–16/11, tuần 2 = 17–23/11, tuần 3 = 24–30/11, tuần 4 = 1–7/12, tuần 5 = 8–14/12, tuần 6 = 15–21/12. Cần đối chiếu lại với lịch học kỳ để chắc tuần 6 trùng tuần 16 (hạn nộp).
 >
@@ -15,8 +15,8 @@
 - **Gateway:** có B4–B8, đã merge vào `main` (PR #2, #3, #5). Đã chạy với CoreIOT thật và `fake_bridge`: telemetry, RPC + ACK, gửi bù, web local, AI IsolationForest, cảnh báo tự động khi mất mạng, thống kê theo ngày.
 - **T15:** thầy đã xác nhận cách hiểu A (gateway chuyển dữ liệu và lệnh hai chiều) ngày 01/12. Không cần đồng bộ thuộc tính.
 - **Gateway chạy thật 18/12:** rút mạng thật, gateway tự bật/tắt cảnh báo, khi có mạng lại gửi bù đủ outbox.
-- **Còn thiếu:** toàn bộ phía cloud (C2–C4, C6–C8: dashboard, rule chain, thông báo, ThingsBoard local, xuất cấu hình) **chưa làm**; `README.md` gốc và `docs/CONTRACT.md` vẫn trống; chưa đo mất gói theo khoảng cách.
-- **Đã chốt 3 cải tiến:** LED 4 màu + mã hóa ESP-NOW, gateway cảnh báo khi mất mạng, dashboard thống kê (chi tiết trong [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 6). Hai cải tiến đầu đã chạy thật (18/12); dashboard thống kê chờ phần C.
+- **Dashboard V3 đã hoàn thành giao diện.** Nhóm đã nhập widget vào CoreIOT và kiểm tra bố cục, trạng thái hai ghế và thống kê trong ngày. Người giữ phần cứng sẽ kiểm tra dữ liệu thật và điều khiển LED từ V3.
+- **Còn lại** gồm kiểm thử tích hợp V3, rule chain, thông báo, ThingsBoard local, sao lưu cấu hình sau tích hợp, đo mất gói và hoàn thiện tài liệu.
 
 ## 2. Trạng thái từng bước
 
@@ -56,7 +56,7 @@
 - **Trên ESP32-S3:** tiền xử lý ≈ 0,38 ms, suy luận ≈ 0,46 ms; Flash thêm ≈ 26 KB, RAM thêm ≈ 3 KB. Quyết định mỗi 500 ms; 10 s đầu sau khởi động dùng luật; `conf` < 60% quay về luật.
 - **Thử thật trên `Seat-01` (10/12):** đứng dậy đi xa → EMPTY sau khoảng 6 s (gồm debounce 3 s); ngồi yên hơn 1 phút → OCCUPIED ổn định; đặt balo lên ghế rồi đi → OBJECT_ONLY, về chậm khoảng 25–30 s (một lần thử).
 - **Mô hình dựa chủ yếu vào radar**, vì `tof` của balo (≈ 215 mm) và của người ngồi (≈ 225 mm) gần như nhau.
-- **Lệch với thiết kế:** `ARCHITECTURE.md` và `DATAFLOW.md` ghi 4 nhãn, ngưỡng 70% và TinyML trên cả 2 node; thực tế là 3 nhãn, ngưỡng 60%, chỉ `Seat-01`. Cần sửa 2 file này cho khớp.
+- `DATAFLOW.md` vẫn mô tả 4 nhãn, ngưỡng 70% và TinyML trên cả hai node. Cần đồng bộ với [kiến trúc hiện tại](ARCHITECTURE.md).
 
 ### Vai B — Gateway
 
@@ -79,13 +79,19 @@
 | Bước | Việc | Trạng thái | Ghi chú |
 |---|---|---|---|
 | C1 | Device profile, server attributes | Xong | `library-seat`, `room`; `hogLimitSec = 120`, `inactivityTimeout = 30000` |
-| C2 | Dashboard (T11) + thống kê | Chưa làm | Mới có dashboard `Test RPC` (RPC debug terminal) để test. Telemetry `state`, `ai`, `conf`, `fw_state`, `hog_*` đã có sẵn trên CoreIOT |
+| C2 | Dashboard (T11) + thống kê | Đang làm | Đã nhập và kiểm tra giao diện V3 ở chế độ mô phỏng. Chờ kiểm tra telemetry và RPC trên cả hai ghế. V3 chưa có biểu đồ lịch sử `free_seats` theo giờ |
 | C3 | Rule chain `Seat Logic` (T12) | Chưa làm | Chưa có lệnh RPC nào xuất phát từ rule chain xuống ghế |
 | C4 | Notification (T13) | Chưa làm | |
 | C5 | Gói OTA | Xong | Gói `seat-node` 1.3 (SHA256), gán riêng cho `Seat-01`; dùng ở A6 ngày 18/12 (Hòa tạo) |
 | C6 | ThingsBoard local trên Docker (N07) | Chưa làm | |
 | C7 | Khung báo cáo | Chưa làm | Bắt đầu từ tuần 3 |
-| C8 | Xuất cấu hình vào `cloud/` | Chưa làm | Thư mục `cloud/` đang trống; xuất dashboard và rule chain dạng JSON để làm minh chứng và bản sao lưu |
+| C8 | Bàn giao và sao lưu cấu hình | Đang làm | Đã có [JSON widget V3](../dashboard/Smart-Library-Seat-FINAL.json) và [hướng dẫn tích hợp](../dashboard/README.md). Còn xuất toàn bộ dashboard và rule chain sau tích hợp |
+
+#### Giao diện Smart Library Seat V3 trên CoreIOT
+
+![Dashboard Phòng đọc A với Seat-01 trống và Seat-02 giữ chỗ trên 2 phút](../dashboard/smart-library-seat-demo.png)
+
+*Ảnh mô phỏng ngày 19/12. Seat-02 có đồ trong 134 giây nên thẻ chuyển cam. Ghế này vẫn được tính trong mục “Chỉ có đồ”.*
 
 ### Ghép nối
 
@@ -105,14 +111,14 @@
 | 3 (24–30/11) | Ghép nối lần 1, rule chain, notification | Gateway sửa theo góp ý (PR #5). Rule chain, notification chưa làm |
 | 4 (1–7/12) | OTA, lắp lên bàn thật — **mốc đủ 9 điểm lõi** | Code OTA đã có (01/12), chờ xác nhận chạy trọn vòng. Cloud (T11–T13) và ToF vẫn là điểm nghẽn |
 | 5 (8–14/12) | TinyML, AI gateway, web local, N07 | ToF chạy, thu dữ liệu và train TinyML (10/12). Cloud và N07 chưa làm |
-| 6 (15–21/12) | Đo đạc, báo cáo, video, nộp | 18/12: OTA, 2 ghế, mã hóa, rút mạng thật đều chạy; chụp xong minh chứng phần A và B. Cloud vẫn chưa làm |
+| 6 (15–21/12) | Đo đạc, báo cáo, video, nộp | 18/12 chạy thử OTA, 2 ghế, mã hóa và mất mạng, đã chụp minh chứng A và B. Ngày 19/12 đã nhập V3 trên CoreIOT với dữ liệu mô phỏng |
 
 ## 4. Việc tiếp theo (ưu tiên)
 
-1. **C: T12 rule chain, T11 dashboard (có biểu đồ `ai`, `state`, thống kê), T13 thông báo** (tổng 2,5 điểm, **chưa làm**). Xuất cấu hình vào `cloud/` (C8). Nếu bạn làm C không kịp, cần chia lại việc ngay.
-2. **Điền `README.md` gốc và `docs/CONTRACT.md`** (đang 0 byte). Sửa `ARCHITECTURE.md`, `DATAFLOW.md` cho khớp TinyML thực tế.
+1. **Người giữ phần cứng** làm theo [hướng dẫn V3](../dashboard/README.md), đối chiếu dữ liệu hai ghế, thử bật/tắt LED và lưu minh chứng T11. **Phần cloud** còn cấu hình `Seat Logic` (T12), thông báo (T13) và xuất cấu hình (C8).
+2. Điền `README.md` gốc và `docs/CONTRACT.md`. Cập nhật `DATAFLOW.md` theo TinyML thực tế.
 3. **A: đo mất gói theo khoảng cách** (README firmware bước 8), lưu vào `docs/measurements/`.
-4. **B: đo đủ khoảng 20 lần RPC (B10).** Báo lỗi `readline()` đọc dòng dở trong `serial_link.py`.
+4. **B** đo đủ khoảng 20 lần RPC (B10). PR #9 đã sửa lỗi đọc dòng JSON bị cắt bằng bộ đệm Serial.
 5. **Chụp minh chứng còn thiếu** (mục 6).
 6. Mỗi thành viên **commit bằng tài khoản của chính mình**; lịch sử commit vẫn chỉ có 2 người (Hòa, Tú).
 7. Cuối dự án: **đổi token CoreIOT** (`Library-Gateway`, `Seat-01`, `Seat-02`) và mật khẩu WiFi đã nhúng vào firmware OTA.
@@ -122,7 +128,7 @@
 | Rủi ro | Ảnh hưởng | Cách giảm |
 |---|---|---|
 | ~~Hiểu sai T15 (2 điểm)~~ | — | Đã giải quyết 01/12: thầy xác nhận cách hiểu A |
-| Cloud (T11, T12, T13) chưa làm (18/12 vẫn chưa bắt đầu) | Mất tối đa 2,5 điểm, thiếu minh chứng RPC từ rule chain và biểu đồ `ai` cho T04 | Chia lại việc nếu C không kịp; dữ liệu thật từ 2 ghế đã có để test |
+| Chưa kiểm thử V3 với ghế thật, chưa có T12 và T13 | Thiếu minh chứng T11–T13 | Kiểm tra RPC thủ công từ V3 và kiểm tra riêng lệnh tự động từ rule chain cùng thông báo |
 | ~~OTA khó (2 điểm)~~ | — | Đã giải quyết 18/12: OTA chạy trọn vòng 1.2 → 1.3 |
 | Dồn chụp minh chứng về cuối | Hết thời gian, hoặc phát hiện lỗi quá muộn | Chốt mốc đóng băng code; ghi cách chụp từng ảnh; chụp trước lúc hạn nộp ít nhất 2–3 ngày |
 | Lịch sử commit chỉ có 2 tên cho 3 người | Đề yêu cầu thấy commit của mọi thành viên | Mỗi người tự commit bằng tài khoản của mình, kiểm tra `git config user.name` |
@@ -139,13 +145,14 @@ Chụp một lượt sau mốc đóng băng code, lưu vào `docs/evidence/`, đ
 - [x] T06 — Serial của bridge nhận gói từ 2 ghế; code callback ESP-NOW *(`T06_ESPNOW_bridge_2_ghe_ma_hoa_BAT.png`, `T06_devices_Seat01_Seat02_active.png`; còn ảnh code callback)*
 - [x] T08 — log gateway: nhận Serial, publish MQTT, chuyển RPC xuống ghế *(`T08_RPC_setWarning_dashboard_gateway.png`)*
 - [ ] T15 — email thầy xác nhận (làm ngay); danh sách device con và tab Relations của `Library-Gateway`; log `Khai bao device`; ACK RPC `success: true` *(đã có: log `Khai bao device` trong `B4_gateway_mat_CoreIOT_outbox.png`, ACK trong T08. Còn thiếu: ảnh email thầy, tab Relations)*
-- [ ] T11 — dashboard đủ 4 màu trạng thái; biểu đồ thống kê
+- [x] C2 — giao diện V3 trên CoreIOT với dữ liệu mô phỏng (ảnh ở mục Vai C)
+- [ ] T11 — xác nhận bốn màu, thống kê và RPC trên hai ghế thật
 - [ ] T12 — ảnh rule chain `Seat Logic`; tab Events; alarm Active rồi Cleared
 - [ ] T13 — thông báo trên web và điện thoại
 - [x] T14 — trang OTA updates; log tải firmware; `current_fw_version` mới *(`T14_*.png`; còn thiếu ảnh trang OTA updates, không bắt buộc)*
 - [x] T05 — Edge Impulse: Data acquisition, Impulse design, confusion matrix *(`T05_EI_*.png`)*
-- [ ] T04 — log nhãn TinyML trên node; biểu đồ `ai` trên dashboard *(đã có log `T04_node_Seat01_TinyML_serial_log.png`; biểu đồ chờ C2)*
-- [ ] T09 — `ai_job.py`; `hog_anomaly = true` trên dashboard *(đã có log `AI_hog_count_anomaly.png`; dashboard chờ C2)*
+- [ ] T04 — đã có log `T04_node_Seat01_TinyML_serial_log.png`, còn thiếu biểu đồ `ai` trên dashboard
+- [ ] T09 — đã có log `AI_hog_count_anomaly.png`, còn thiếu minh chứng `hog_anomaly = true` trên dashboard
 - [x] T10 — web local chạy khi không có internet *(`T10_*.png`, `B4_gateway_*.png`)*
 - [ ] N07 — `docker ps` và dashboard tại `localhost:8080`
 - [x] Cải tiến: mã hóa ESP-NOW *(`T06_ESPNOW_bridge_2_ghe_ma_hoa_BAT.png`; ảnh cũ `ESPNOW_ma_hoa_BAT_node_boot.png` có dòng radar lỗi, nên thay hoặc bỏ)*
