@@ -5,3 +5,13 @@ time,device,method,ok,latency_ms
 2026-12-01 11:14:22,Seat-01,enterOta,1,8
 2026-12-01 11:19:00,Seat-01,enterOta,1,8
 2026-12-08 11:19:17,Seat-01,setWarning,1,9
+2026-12-19 06:22:24,Seat-01,setWarning,1,16
+2026-12-19 06:22:26,Seat-01,setWarning,1,2
+2026-12-19 06:22:26,Seat-01,setWarning,1,0
+2026-12-19 06:25:37,Seat-02,setWarning,1,4
+2026-12-19 06:25:44,Seat-02,setWarning,1,13
+2026-12-19 21:24:25,Seat-01,setWarning,1,5
+2026-12-19 21:24:37,Seat-01,setWarning,1,5
+2026-12-19 21:24:37,Seat-01,setWarning,1,8
+2026-12-19 21:25:23,Seat-01,setWarning,1,4
+2026-12-19 21:25:41,Seat-01,setWarning,1,11
