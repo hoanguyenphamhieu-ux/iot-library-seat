@@ -1,0 +1,11 @@
+case	run	seconds	from_state	note
+person_leaves	1	16.6	OCCUPIED	moc ToF khong chac
+person_leaves	2	10.4	OCCUPIED	moc ToF khong chac
+person_leaves	3	9.6	OCCUPIED	moc ToF khong chac
+person_leaves	4	16.1	OCCUPIED	moc ToF khong chac
+person_leaves	5	8.9	OCCUPIED	moc ToF khong chac
+object_removed	1	7.5	OCCUPIED	qua OCCUPIED
+object_removed	2	5.9	OCCUPIED	qua OCCUPIED
+object_removed	3	5.1	OCCUPIED	qua OCCUPIED
+object_removed	4	5.2	OCCUPIED	qua OCCUPIED
+object_removed	5	4.2	OCCUPIED	qua OCCUPIED

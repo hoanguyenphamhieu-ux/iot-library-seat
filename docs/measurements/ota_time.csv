@@ -1,0 +1,2 @@
+run	from	to	ota_mode_time	downloading_time	downloaded_time	updated_time	total_s	download_s	ok	note
+1	1.2	1.3	2026-12-18 09:18:31	2026-12-18 09:18:57	2026-12-18 09:19:50	2026-12-18 09:19:58	87	53	1	total tinh tu luc node vao che do OTA (bao version 1.2) den UPDATED; chua gom thoi gian tu luc gui enterOta; goi 998176 byte; nguon: lich su fw_state tren CoreIOT

@@ -312,6 +312,17 @@ void loop() {
 
   uint32_t now = millis();
 
+#if defined(MEASURE_LATENCY)
+  {  // in moc ToF de do thoi gian doi trang thai
+    static bool tofNear = false;
+    bool n = tofMm() < TOF_OBJECT_MM;
+    if (n != tofNear) {
+      tofNear = n;
+      Serial.printf("# TOF %s ms=%lu\n", n ? "NEAR" : "CLEAR", (unsigned long)now);
+    }
+  }
+#endif
+
 #if defined(USE_TINYML)
   // ---- lay mau cho model 10 lan/giay ----
   static uint32_t lastSample = 0;
@@ -332,6 +343,9 @@ void loop() {
     }
     if (candidateState != acceptedState && now - candidateSince >= DEBOUNCE_MS) {
       Serial.printf("# STATE %s -> %s\n", stateName(acceptedState), stateName(candidateState));
+      #if defined(MEASURE_LATENCY)
+          Serial.printf("# STATE %s -> %s ms=%lu\n", stateName(acceptedState), stateName(candidateState), (unsigned long)now);
+      #endif
       acceptedState = candidateState;
       if (acceptedState == ST_OBJECT_ONLY) objectSince = now;
       else warning = false;  // nguoi quay lai hoac ghe trong: tu tat canh bao, khong cho lenh OFF
